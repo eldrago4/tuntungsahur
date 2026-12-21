@@ -9,7 +9,7 @@ license=('GPL-3.0-or-later')
 depends=('python' 'python-gobject' 'python-cairo' 'gtk3')
 optdepends=('libayatana-appindicator: tray icon on panels without XEmbed tray support')
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
-sha256sums=('SKIP')
+sha256sums=('c004b8e9ee2d2dda9d1fea470b85850fc04616cb9a9ff70b8cb2562adbad34aa')
 
 package() {
   cd "tuntungsahur-$pkgver"
