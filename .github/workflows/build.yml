@@ -174,7 +174,7 @@ jobs:
 
   macos:
     needs: test
-    runs-on: macos-14
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v5
       - run: brew install gtk+3 pygobject3 py3cairo adwaita-icon-theme
