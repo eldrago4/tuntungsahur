@@ -225,6 +225,9 @@ class Overlay(Gtk.Window):
         self.drag = None
         self.t_prog = Tween(0.5, eps=0.0004)
         self.t_hdg = Tween(0.18, angular=True, eps=0.2)
+        self.t_alt = Tween(0.12, eps=0.3)   # below FL180 the altitude counts foot by foot
+        self.alt_ref = None                 # (alt ft, vs fpm, time) of the last sample
+        self.dyn_alt = None
         self.t_warn = Tween(0.12, eps=0.01)
         self.t_warn.set(0.0)
         self.t_op = Tween(0.16, eps=0.005)
@@ -320,6 +323,8 @@ class Overlay(Gtk.Window):
             self.info = {}
             self.t_prog.set(None)
             self.t_hdg.set(None)
+            self.t_alt.set(None)
+            self.alt_ref = None
             self.t_warn.set(0.0)
             self.kick()
         self.ensure_pulse()
@@ -347,6 +352,8 @@ class Overlay(Gtk.Window):
         if info.get("menu"):
             self.t_prog.set(None)
             self.t_hdg.set(None)
+            self.t_alt.set(None)
+            self.alt_ref = None
             self.t_warn.set(0.0)
             self.kick()
             self.ensure_pulse()
@@ -360,11 +367,18 @@ class Overlay(Gtk.Window):
             p = 0.0
         self.t_prog.set(p)
         self.t_hdg.set(info.get("hdg"))
+        alt = info.get("alt")
+        self.alt_ref = (alt, info.get("vs") or 0.0, time.monotonic()) if alt is not None else None
+        if alt is not None and self.t_alt.v is not None and abs(alt - self.t_alt.v) > 1500:
+            self.t_alt.v = alt          # new flight or teleport: jump, don't roll through the gap
+        self.t_alt.set(alt)
         self.ensure_pulse()
         self.t_warn.set(1.0 if info.get("warning") else 0.0)
         # only repaint when something visible changed
         r = lambda k, q=1: None if info.get(k) is None else int(round(info[k] / q))
-        sig = (info.get("phase"), r("alt", 10), r("vs", 10), r("gs"), r("ias"), r("hdg"), r("agl", 10),
+        alt = info.get("alt")
+        alt_sig = None if alt is None else (round(alt / 100) if alt >= 18000 else "ft")
+        sig = (info.get("phase"), alt_sig, r("vs", 10), r("gs"), r("ias"), r("hdg"), r("agl", 10),
                r("mach", 0.01), info.get("origin"), info.get("dest"), r("remaining_nm"), r("ete_s", 60),
                info.get("gear_down"), info.get("flaps"), info.get("ap"), info.get("spoilers"),
                info.get("callsign"), info.get("aircraft"), info.get("livery"), info.get("next_fix"),
@@ -451,7 +465,8 @@ class Overlay(Gtk.Window):
             self.alert("ATC is waiting for your reply", info.get("com_name") or "Open the ATC menu in Infinite Flight",
                         key="atc", every=45)
         if info.get("warning") and not p.get("warning"):
-            self.alert("Aircraft warning", "Infinite Flight reports an active warning.", key="warn", every=120)
+            self.alert(info.get("warning_kind") or "Aircraft warning", "Infinite Flight reports an active warning.",
+                        key="warn", every=120)
         if info.get("phase") == "ARRIVED" and p.get("phase") not in (None, "ARRIVED"):
             dest = info.get("dest") or ""
             self.alert("Arrived" + (" at " + dest if dest else ""), info.get("dest_name") or "Flight complete",
@@ -471,6 +486,11 @@ class Overlay(Gtk.Window):
         self.last_tick = now
         moving = self.t_prog.step(dt)
         moving |= self.t_hdg.step(dt)
+        if self.alt_ref:
+            # glide between 5 Hz samples: aim where the climb/descent rate says we are now
+            a, vs, t0 = self.alt_ref
+            self.t_alt.t = a + vs / 60.0 * min(now - t0, 0.6)
+            moving |= self.t_alt.step(dt) or (abs(vs) >= 30 and a < 18500)
         moving |= self.t_warn.step(dt)
         if self.t_op.step(dt):
             moving = True
@@ -486,6 +506,8 @@ class Overlay(Gtk.Window):
                     self.queue_draw_area(B_X - 4, 6, B_W + 8, 28)       # progress track only
                 if sig[1] != old[1]:
                     self.queue_draw_area(C_X + 2 * C_COL - 2, 18, 28, 28)  # heading dial only
+                if sig[3] != old[3]:
+                    self.queue_draw_area(C_X - 3, 20, C_COL - 2, 24)       # altitude digits only
             self.drawn_sig = sig
         if not moving:
             self.anim_id = None
@@ -493,8 +515,9 @@ class Overlay(Gtk.Window):
         return True
 
     def anim_sig(self):
+        a = self.t_alt.v
         return (round((self.t_prog.v or 0) * B_W * 3), round((self.t_hdg.v or 0) * 2),
-                round((self.t_warn.v or 0) * 40))
+                round((self.t_warn.v or 0) * 40), round(a) if a is not None and a < 18000 else None)
 
     def ensure_pulse(self):
         # searching: 20 fps LED pulse · ATC awaiting reply: 12.5 fps breathing · otherwise no timer
@@ -904,6 +927,7 @@ class Overlay(Gtk.Window):
             self.dyn_atc = None
             self.dyn_track = None
             self.dyn_hdg = None
+            self.dyn_alt = None
             self.compose_static(cairo.Context(surf), sc)
             surf.flush()
             self.static = (sig, surf, self.warn_mode)
@@ -918,6 +942,9 @@ class Overlay(Gtk.Window):
         if self.dyn_hdg and self._hit(self.dyn_hdg[0] - 14, self.dyn_hdg[1] - 15, 28, 30):
             hx, hy, hraw = self.dyn_hdg
             self.draw_heading(cr, hx, hy, self.t_hdg.v if self.t_hdg.v is not None else hraw)
+        if self.dyn_alt and self.t_alt.v is not None and self._hit(C_X - 3, 20, C_COL - 2, 24):
+            x, y, c = self.dyn_alt
+            self.text(cr, self.L(cr, "val"), fmt_int(self.t_alt.v), x, y, c)
         if self.dyn_led and self._hit(self.dyn_led[0] - 8, self.dyn_led[1] - 8, 16, 16):
             lx, ly, led = self.dyn_led
             glow = 0.5 + 0.5 * math.sin(time.monotonic() * 4)
@@ -1056,9 +1083,8 @@ class Overlay(Gtk.Window):
             call = i.get("callsign") or ""
             ac = i.get("aircraft") or ""
             liv = short_livery(i.get("livery"))
-            srv = (i.get("server") or "").replace(" Server", "")
             main = call or ac or "Aircraft"
-            rest = " · ".join(x for x in ((ac if call else ""), liv, srv) if x)
+            rest = " · ".join(x for x in ((ac if call else ""), liv) if x)
             w = self.text(cr, self.L(cr, "mid"), main, A_X, 38.5, WHITE, maxw=A_W)
             if rest and w < A_W - 24:
                 self.text(cr, self.L(cr, "small"), rest, A_X + w + 6, 38.5, DIM, maxw=A_W - w - 6)
@@ -1157,7 +1183,8 @@ class Overlay(Gtk.Window):
         def col(k, label, value, sub=None, sub_col=DIM, vcol=WHITE, arrow=None):
             x = cols[k]
             self.text(cr, tiny, label, x, 17, FAINT)
-            self.text(cr, val, value, x, 37.5, vcol if connected else FAINT)
+            if value is not None:
+                self.text(cr, val, value, x, 37.5, vcol if connected else FAINT)
             if arrow:
                 self.tri(cr, x + 3.5, 53, arrow, sub_col)
                 x += 10
@@ -1169,7 +1196,11 @@ class Overlay(Gtk.Window):
         if alt is None:
             col(0, "ALT", "—")
         else:
-            a = "FL%03d" % round(alt / 100) if alt >= 18000 else fmt_int(round(alt / 10) * 10)
+            if alt >= 18000:
+                a = "FL%03d" % round(alt / 100)
+            else:
+                a = None                      # counted foot by foot in compose()
+                self.dyn_alt = (cols[0], 37.5, WHITE)
             vs = i.get("vs")
             if vs is None:
                 col(0, "ALT", a)

@@ -11,7 +11,7 @@ Infinite Flight runs on your phone or tablet. The bar finds it on your Wi-Fi by 
 - Altitude, vertical speed, ground speed, airspeed, heading and Mach
 - Autopilot (AP, AP+), gear, flaps and spoilers
 - COM1 station and frequency. The **ATC** badge pulses when ATC waits for your reply
-- The bar turns **amber** when the aircraft has a warning
+- The bar turns **amber** on a warning: overspeed, stall, master warning and other active warnings
 
 ![States](docs/states.png)
 
@@ -23,7 +23,7 @@ Get the file for your system from [Releases](https://github.com/eldrago4/tuntung
 |---|---|---|
 | Windows 10/11 | `FlightOverlay-Setup-x64.exe` | Run it. Or use the portable `.zip` |
 | macOS (Apple silicon) | `FlightOverlay-macOS-arm64.dmg` | Drag to Applications. First start: right-click › Open |
-| Any Linux | `FlightOverlay-x86_64.AppImage` | `chmod +x` it, then run it |
+| Any Linux | `FlightOverlay-x86_64.AppImage` | `chmod +x` it, then run it. It adds itself to your apps menu |
 | Debian, Ubuntu, Mint, elementary | `flight-overlay_*_all.deb` | `sudo apt install ./flight-overlay_*_all.deb` |
 | Fedora | `flight-overlay-*.noarch.rpm` | `sudo dnf install ./flight-overlay-*.noarch.rpm` |
 | Flatpak | `FlightOverlay.flatpak` | `flatpak install --user FlightOverlay.flatpak` |
@@ -33,7 +33,7 @@ Get the file for your system from [Releases](https://github.com/eldrago4/tuntung
 
 1. In Infinite Flight: **Settings › General › Infinite Flight Connect** on.
 2. Phone and computer on the same Wi-Fi. No VPN, no guest Wi-Fi.
-3. Start **Flight Overlay**. The bar appears and connects.
+3. Start **Flight Overlay** from your apps menu (Windows: Start menu, macOS: Applications). The bar appears and connects.
 
 - **Move:** drag the dots on the left edge. Double-click them to snap to the top.
 - **Menu:** right-click the dots (opacity, position, click-through, notifications, start at login, quit).
@@ -41,8 +41,9 @@ Get the file for your system from [Releases](https://github.com/eldrago4/tuntung
 
 ### Start at login
 
-Turn on **Start at login** in the menu or tray. Flight Overlay then waits in the background and
+Turn on **Start at login** in the menu or tray (the Windows installer offers it too). Flight Overlay then waits in the background and
 shows the bar when Infinite Flight is found. The bar hides about 20 s after the flight ends.
+To show it by hand, start Flight Overlay again from your apps menu.
 
 ### Notifications
 

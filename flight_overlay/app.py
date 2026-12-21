@@ -139,6 +139,7 @@ def main(argv=None):
     osint.register_fonts()
     if args.selftest:
         return selftest(args.selftest)
+    osint.integrate_appimage()
     return App(args).run([sys.argv[0]])
 
 

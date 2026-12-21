@@ -54,6 +54,17 @@
     <keyword>overlay</keyword>
   </keywords>
   <releases>
+    <release version="1.1.0" date="2026-12-21">
+      <description>
+        <ul>
+          <li>The bar turns amber on overspeed, stall and master warnings too</li>
+          <li>Altitude below 18,000 ft counts foot by foot</li>
+          <li>The server name is no longer shown</li>
+          <li>The AppImage adds itself to the applications menu</li>
+          <li>Start at login works when the app is installed in a folder that is not on PATH</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.0.0" date="2026-12-21">
       <description>
         <p>First release.</p>

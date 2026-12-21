@@ -1,6 +1,6 @@
-; Inno Setup script. Build: iscc /DVersion=1.0.0 packaging\windows\installer.iss
+; Inno Setup script. Build: iscc /DVersion=1.1.0 packaging\windows\installer.iss
 #ifndef Version
-  #define Version "1.0.0"
+  #define Version "1.1.0"
 #endif
 
 [Setup]

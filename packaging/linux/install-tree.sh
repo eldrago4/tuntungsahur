@@ -24,6 +24,11 @@ LAUNCHER
 chmod 755 "$DEST$PREFIX/bin/flight-overlay"
 
 install -Dm644 "$SRC/packaging/linux/$ID.desktop" "$DEST$PREFIX/share/applications/$ID.desktop"
+case "$PREFIX" in
+    /usr|/app) ;;
+    # e.g. ~/.local: its bin folder may not be on PATH, so point the menu entry at the launcher
+    *) sed -i "s|^Exec=flight-overlay|Exec=$PREFIX/bin/flight-overlay|" "$DEST$PREFIX/share/applications/$ID.desktop" ;;
+esac
 install -Dm644 "$SRC/packaging/linux/$ID.metainfo.xml" "$DEST$PREFIX/share/metainfo/$ID.metainfo.xml"
 install -Dm644 "$SRC/flight_overlay/data/icon.svg" "$DEST$PREFIX/share/icons/hicolor/scalable/apps/$ID.svg"
 for n in 16 24 32 48 64 128 256 512; do

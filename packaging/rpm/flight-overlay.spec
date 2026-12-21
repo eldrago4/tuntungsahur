@@ -2,7 +2,7 @@
 %global __brp_python_bytecompile %{nil}
 
 Name:           flight-overlay
-Version:        1.0.0
+Version:        1.1.0
 Release:        1%{?dist}
 Summary:        Live Infinite Flight data in a small always-on-top bar
 License:        GPL-3.0-or-later
@@ -39,5 +39,8 @@ sh packaging/linux/install-tree.sh %{buildroot} %{_prefix}
 %{_datadir}/icons/hicolor/*/apps/io.github.eldrago4.tuntungsahur.*
 
 %changelog
+* Mon Dec 21 2026 eldrago4 <tred38434@gmail.com> - 1.1.0-1
+- Amber bar on overspeed and stall, altitude counts by single feet, AppImage menu entry
+
 * Mon Dec 21 2026 eldrago4 <tred38434@gmail.com> - 1.0.0-1
 - First release

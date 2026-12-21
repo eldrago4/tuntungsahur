@@ -317,7 +317,18 @@ class Flight:
             out["gear_down"] = gear in (1, True)
         out["spoilers"] = s.get("spoilers") if isinstance(s.get("spoilers"), (int, bool)) else None
         out["ap"] = s.get("ap_on") if isinstance(s.get("ap_on"), bool) else None
-        out["warning"] = s.get("warn") is True
+        if s.get("overspeed") is True or s.get("overspeed2") is True:
+            kind = "Overspeed"
+        elif s.get("stall") is True or s.get("stall2") is True:
+            kind = "Stall warning"
+        elif s.get("master_warn") is True:
+            kind = "Master warning"
+        elif s.get("warn") is True:
+            kind = "Aircraft warning"
+        else:
+            kind = ""
+        out["warning"] = bool(kind)
+        out["warning_kind"] = kind
         out["atc_wait"] = s.get("atc_wait") if isinstance(s.get("atc_wait"), bool) else None
         cn, cf = s.get("com_name"), s.get("com_freq")
         out["com_name"] = cn.strip() if isinstance(cn, str) else ""

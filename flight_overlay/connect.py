@@ -38,6 +38,12 @@ FAST_STATES = {
     "lon": ["aircraft/0/longitude"],
     "on_ground": ["aircraft/0/is_on_ground"],
     "warn": ["aircraft/0/has_active_warnings"],
+    # overspeed / stall are separate from has_active_warnings
+    "overspeed": ["aircraft/0/is_over_speed_warning_on"],
+    "overspeed2": ["aircraft/0/warning_overspeed"],
+    "stall": ["aircraft/0/is_stall_warning_on"],
+    "stall2": ["aircraft/0/warning_stalling"],
+    "master_warn": ["aircraft/0/systems/reliability/master_warning"],
     "atc_wait": ["infiniteflight/atc/message_awaiting_reply"],
 }
 SLOW_STATES = {

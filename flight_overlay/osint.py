@@ -55,11 +55,70 @@ def launch_command():
         return [os.environ["APPIMAGE"]]
     if getattr(sys, "frozen", False):
         return [sys.executable]
+    # installed by install-tree.sh: <prefix>/share/flight-overlay/flight_overlay -> <prefix>/bin/flight-overlay
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    exe = os.path.join(os.path.dirname(os.path.dirname(root)), "bin", "flight-overlay")
+    if os.path.basename(root) == "flight-overlay" and os.access(exe, os.X_OK):
+        return [exe]
     exe = shutil.which("flight-overlay")
     if exe:
         return [exe]
-    return [sys.executable, "-m", "flight_overlay"]
+    if IS_WIN or IS_MAC:
+        return [sys.executable, "-m", "flight_overlay"]
+    return ["env", "PYTHONPATH=" + root, sys.executable, "-m", "flight_overlay"]
 
+
+
+def desktop_exec(args):
+    """Exec= value per the Desktop Entry spec (double quotes, then the file's own escaping)."""
+    out = []
+    for a in args:
+        a = a.replace("%", "%%")
+        if a and not any(c in a for c in ' \t\n"\'\\><~|&;$*?#()`'):
+            out.append(a)
+            continue
+        q = "".join("\\" + c if c in '"`$\\' else c for c in a)
+        out.append('"%s"' % q.replace("\\", "\\\\"))
+    return " ".join(out)
+
+
+def integrate_appimage():
+    """An AppImage is a single file: put it in the applications menu so it can be found again.
+    Runs on every start, so the entry follows the file if it is moved."""
+    image = os.environ.get("APPIMAGE")
+    if not (IS_LINUX and image and os.path.isfile(image)):
+        return
+    data = GLib.get_user_data_dir()
+    desktop = os.path.join(data, "applications", APP_ID + ".desktop")
+    exe = desktop_exec([image])
+    text = ("[Desktop Entry]\nType=Application\nName=%s\n"
+            "Comment=Live Infinite Flight data in a small always-on-top bar\n"
+            "Exec=%s\nTryExec=%s\nIcon=%s\nTerminal=false\nCategories=Game;Simulation;\n"
+            "Keywords=infinite flight;flight;simulator;overlay;hud;atc;\n"
+            "StartupWMClass=flight-overlay\nX-AppImage-Integrated=true\n" % (APP_NAME, exe, image, APP_ID))
+    try:
+        with open(desktop) as f:
+            old = f.read()
+        if old == text:
+            return
+        if "X-AppImage-Integrated=true" not in old:
+            return              # a menu entry from a real package (or the user's own): leave it
+    except OSError:
+        pass
+    try:
+        for n in (48, 128, 256, 512):
+            src = data_path("icons", "icon-%d.png" % n)
+            dst = os.path.join(data, "icons", "hicolor", "%dx%d" % (n, n), "apps", APP_ID + ".png")
+            if os.path.exists(src):
+                os.makedirs(os.path.dirname(dst), exist_ok=True)
+                shutil.copyfile(src, dst)
+        os.makedirs(os.path.dirname(desktop), exist_ok=True)
+        tmp = desktop + ".tmp"
+        with open(tmp, "w") as f:
+            f.write(text)
+        os.replace(tmp, desktop)
+    except OSError:
+        pass
 
 # ---------------------------------------------------------------- start at login
 def _linux_autostart_file():
@@ -122,7 +181,7 @@ def set_autostart(on, cfg):
         path = _linux_autostart_file()
         if on:
             os.makedirs(os.path.dirname(path), exist_ok=True)
-            exe = " ".join(GLib.shell_quote(a) for a in cmd)
+            exe = desktop_exec(cmd)
             with open(path, "w") as f:
                 f.write("[Desktop Entry]\nType=Application\nName=%s\nExec=%s\nIcon=%s\n"
                         "X-GNOME-Autostart-enabled=true\nNoDisplay=true\n" % (APP_NAME, exe, APP_ID))

@@ -28,7 +28,9 @@ STATES = [
     ("infiniteflight/app_state", 4), ("aircraft/0/systems/engines/0/n1", 2),
     ("aircraft/0/has_active_warnings", 0), ("infiniteflight/atc/message_awaiting_reply", 0),
     ("aircraft/0/systems/comm_radios/com_1/name", 4), ("aircraft/0/systems/comm_radios/com_1/frequency", 2), ("infiniteflight/flight_continuation/can_save_current_flight", 0),
+    ("aircraft/0/is_over_speed_warning_on", 0),
 ]
+OVERSPEED = False
 COMMANDS = ["commands/FlapsDown", "commands/FlapsUp", "commands/LandingGear", "commands/Autopilot.Toggle"]
 
 
@@ -160,7 +162,9 @@ class Sim:
                 "aircraft/0/systems/flaps/state": self.flaps, "aircraft/0/systems/landing_gear/state": self.gear,
                 "aircraft/0/systems/spoilers/state": self.spoilers, "aircraft/0/systems/autopilot/on": self.ap,
                 "infiniteflight/app_state": "Playing", "aircraft/0/systems/engines/0/n1": 0.86,
-                "aircraft/0/has_active_warnings": self.phase == "descent" and self.alt > 25000,
+                "aircraft/0/has_active_warnings": self.phase == "descent" and self.alt > 25000 and not OVERSPEED,
+                # IF reports overspeed on its own state, not through has_active_warnings
+                "aircraft/0/is_over_speed_warning_on": OVERSPEED,
                 "infiniteflight/atc/message_awaiting_reply": int(self.t / 60) % 3 == 0,
                 "aircraft/0/systems/comm_radios/com_1/name": {"parked": "VABB Ground", "taxi": "VABB Ground",
                     "roll": "VABB Tower", "approach": "VIDP Tower", "rollout": "VIDP Ground", "taxi_in": "VIDP Ground",
@@ -247,9 +251,15 @@ def main():
     ap.add_argument("--kt", action="store_true")
     ap.add_argument("--no-broadcast", action="store_true")
     ap.add_argument("--port", type=int, default=10112)
+    ap.add_argument("--climb", action="store_true", help="start airborne, climbing through 2,000 ft")
+    ap.add_argument("--overspeed", action="store_true", help="report an overspeed warning the whole time")
     ap.add_argument("--menu-secs", type=float, default=0, help="stay on the main menu (no aircraft states) first")
     args = ap.parse_args()
+    global OVERSPEED
+    OVERSPEED = args.overspeed
     sim = Sim(args.timescale)
+    if args.climb:
+        sim.phase, sim.alt, sim.gs, sim.vs = "climb", 2000.0, 170.0, 2600.0
     args.t_start = time.monotonic()
 
     def ticker():
