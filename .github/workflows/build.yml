@@ -63,12 +63,14 @@ jobs:
       - uses: actions/checkout@v5
       - name: Build the PKGBUILD from this checkout
         run: |
-          VER=$(sed -n 's/^pkgver=//p' packaging/aur/PKGBUILD)
+          # version from the app; the PKGBUILD's checksum is for the GitHub tarball, set after tagging
+          VER=$(sed -n 's/^__version__ = "\(.*\)"/\1/p' flight_overlay/__init__.py)
           useradd -m builder
           mkdir /tmp/aur
           git config --global --add safe.directory "$PWD"
           git archive --format=tar.gz --prefix="tuntungsahur-$VER/" -o "/tmp/aur/flight-overlay-$VER.tar.gz" HEAD
-          sed 's|^source=.*|source=("flight-overlay-$pkgver.tar.gz")|' packaging/aur/PKGBUILD > /tmp/aur/PKGBUILD
+          sed -e 's|^source=.*|source=("flight-overlay-$pkgver.tar.gz")|' -e "s|^pkgver=.*|pkgver=$VER|" \
+              -e "s|^sha256sums=.*|sha256sums=('SKIP')|" packaging/aur/PKGBUILD > /tmp/aur/PKGBUILD
           chown -R builder /tmp/aur
           su builder -c "cd /tmp/aur && makepkg --noconfirm && makepkg --printsrcinfo > .SRCINFO"
           pacman -U --noconfirm /tmp/aur/*.pkg.tar.zst
