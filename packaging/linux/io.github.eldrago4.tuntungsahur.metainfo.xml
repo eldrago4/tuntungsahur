@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.eldrago4.tuntungsahur</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name>Flight Overlay</name>
+  <summary>Live Infinite Flight data in a small always-on-top bar</summary>
+  <developer id="io.github.eldrago4">
+    <name>eldrago4</name>
+  </developer>
+  <description>
+    <p>
+      Flight Overlay shows your Infinite Flight flight in one slim bar on your computer screen.
+      It finds the phone or tablet running Infinite Flight on your Wi-Fi by itself.
+    </p>
+    <ul>
+      <li>Flight phase, route progress, distance, ETE and ETA</li>
+      <li>Altitude, vertical speed, ground speed, airspeed, heading and Mach</li>
+      <li>Autopilot, gear, flaps and spoilers</li>
+      <li>COM1 station and frequency, with a pulsing badge when ATC waits for your reply</li>
+      <li>The bar turns amber when the aircraft has an active warning</li>
+      <li>Clicks pass through the bar, and it fades when the pointer is over it</li>
+      <li>Optional start at login: the bar shows up when Infinite Flight is found</li>
+    </ul>
+    <p>
+      Turn on Settings › General › Infinite Flight Connect in Infinite Flight.
+      Flight Overlay is not made by or affiliated with Infinite Flight LLC.
+    </p>
+  </description>
+  <launchable type="desktop-id">io.github.eldrago4.tuntungsahur.desktop</launchable>
+  <url type="homepage">https://github.com/eldrago4/tuntungsahur</url>
+  <url type="bugtracker">https://github.com/eldrago4/tuntungsahur/issues</url>
+  <url type="vcs-browser">https://github.com/eldrago4/tuntungsahur</url>
+  <screenshots>
+    <screenshot type="default">
+      <caption>The bar during cruise</caption>
+      <image>https://raw.githubusercontent.com/eldrago4/tuntungsahur/main/docs/screenshot.png</image>
+    </screenshot>
+  </screenshots>
+  <branding>
+    <color type="primary" scheme_preference="light">#a8dcf7</color>
+    <color type="primary" scheme_preference="dark">#151a22</color>
+  </branding>
+  <content_rating type="oars-1.1"/>
+  <supports>
+    <control>pointing</control>
+  </supports>
+  <requires>
+    <display_length compare="ge">800</display_length>
+  </requires>
+  <keywords>
+    <keyword>Infinite Flight</keyword>
+    <keyword>flight simulator</keyword>
+    <keyword>overlay</keyword>
+  </keywords>
+  <releases>
+    <release version="1.0.0" date="2026-12-21">
+      <description>
+        <p>First release.</p>
+      </description>
+    </release>
+  </releases>
+</component>

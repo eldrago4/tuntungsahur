@@ -1,0 +1,22 @@
+# Manifest for the Flathub submission (github.com/flathub/flathub). Update tag + commit on each release.
+id: io.github.eldrago4.tuntungsahur
+runtime: org.gnome.Platform
+runtime-version: '51'
+sdk: org.gnome.Sdk
+command: flight-overlay
+finish-args:
+  # X11 is needed: the bar uses input shapes and keep-above, which Wayland does not offer
+  - --socket=x11
+  - --share=ipc
+  # find Infinite Flight on the local network (UDP 15000 broadcast, TCP 10112)
+  - --share=network
+modules:
+  - name: flight-overlay
+    buildsystem: simple
+    build-commands:
+      - sh packaging/linux/install-tree.sh / /app
+    sources:
+      - type: git
+        url: https://github.com/eldrago4/tuntungsahur.git
+        tag: v1.0.0
+        commit: COMMIT_SHA

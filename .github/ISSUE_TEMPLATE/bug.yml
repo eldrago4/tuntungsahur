@@ -1,0 +1,40 @@
+name: Bug report
+description: Something does not work
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: And what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to repeat
+      placeholder: "1. Start the app\n2. Spawn in Infinite Flight\n3. …"
+  - type: input
+    id: version
+    attributes:
+      label: App version
+      placeholder: "1.0.0"
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: System and install type
+      placeholder: "Windows 11 installer / Ubuntu 24.04 .deb / Arch AUR / Flatpak …"
+    validations:
+      required: true
+  - type: input
+    id: if
+    attributes:
+      label: Infinite Flight version and device
+      placeholder: "26.6 on iPhone 15"
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshot or state manifest
+      description: Right-click the dots › Open last state manifest, then drag the file here.

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Flight Overlay
+Comment=Live Infinite Flight data in a small always-on-top bar
+Exec=flight-overlay
+Icon=io.github.eldrago4.tuntungsahur
+Terminal=false
+Categories=Game;Simulation;
+Keywords=infinite flight;flight;simulator;overlay;hud;atc;
+StartupWMClass=flight-overlay

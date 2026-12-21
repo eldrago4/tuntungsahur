@@ -1,0 +1,238 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  INTER_URL: https://github.com/rsms/inter/releases/download/v4.1/Inter-4.1.zip
+
+jobs:
+  test:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v5
+      - run: sudo apt-get update && sudo apt-get install -y python3-gi python3-gi-cairo gir1.2-gtk-3.0 xvfb
+      - run: python3 -m compileall -q flight_overlay tools
+      - run: xvfb-run -a python3 -m flight_overlay --selftest selftest.png
+      - uses: actions/upload-artifact@v5
+        with:
+          name: selftest
+          path: selftest.png
+
+  deb:
+    needs: test
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v5
+      - run: sh packaging/deb/build.sh
+      - run: sudo apt-get update && sudo apt-get install -y ./dist/*.deb xvfb
+      - run: xvfb-run -a flight-overlay --selftest /tmp/s.png
+      - uses: actions/upload-artifact@v5
+        with:
+          name: pkg-deb
+          path: dist/*.deb
+
+  rpm:
+    needs: test
+    runs-on: ubuntu-latest
+    container: fedora:latest
+    steps:
+      - run: dnf install -y rpm-build tar
+      - uses: actions/checkout@v5
+      - run: sh packaging/rpm/build.sh
+      - run: dnf install -y ./dist/*.rpm xorg-x11-server-Xvfb xorg-x11-xauth
+      - run: xvfb-run -a flight-overlay --selftest /tmp/s.png
+      - uses: actions/upload-artifact@v5
+        with:
+          name: pkg-rpm
+          path: dist/*.rpm
+
+  aur:
+    needs: test
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    steps:
+      - run: pacman -Syu --noconfirm --needed base-devel git python python-gobject python-cairo gtk3 xorg-server-xvfb xorg-xauth
+      - uses: actions/checkout@v5
+      - name: Build the PKGBUILD from this checkout
+        run: |
+          VER=$(sed -n 's/^pkgver=//p' packaging/aur/PKGBUILD)
+          useradd -m builder
+          mkdir /tmp/aur
+          git config --global --add safe.directory "$PWD"
+          git archive --format=tar.gz --prefix="tuntungsahur-$VER/" -o "/tmp/aur/flight-overlay-$VER.tar.gz" HEAD
+          sed 's|^source=.*|source=("flight-overlay-$pkgver.tar.gz")|' packaging/aur/PKGBUILD > /tmp/aur/PKGBUILD
+          chown -R builder /tmp/aur
+          su builder -c "cd /tmp/aur && makepkg --noconfirm && makepkg --printsrcinfo > .SRCINFO"
+          pacman -U --noconfirm /tmp/aur/*.pkg.tar.zst
+          mkdir -p dist && cp /tmp/aur/*.pkg.tar.zst dist/
+      - run: xvfb-run -a flight-overlay --selftest /tmp/s.png
+      - uses: actions/upload-artifact@v5
+        with:
+          name: pkg-arch
+          path: dist/*.pkg.tar.zst
+
+  appimage:
+    needs: test
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-gi python3-gi-cairo gir1.2-gtk-3.0 gir1.2-ayatanaappindicator3-0.1 python3-venv xvfb
+      - run: |
+          python3 -m venv --system-site-packages venv
+          venv/bin/pip install pyinstaller
+          PYTHON=venv/bin/python sh packaging/appimage/build.sh
+      - run: xvfb-run -a dist/FlightOverlay-x86_64.AppImage --appimage-extract-and-run --selftest /tmp/s.png
+      - uses: actions/upload-artifact@v5
+        with:
+          name: pkg-appimage
+          path: dist/*.AppImage
+
+  flatpak:
+    needs: test
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-51
+      options: --privileged
+    steps:
+      - uses: actions/checkout@v5
+      - uses: flatpak/flatpak-github-actions/flatpak-builder@v6
+        with:
+          bundle: FlightOverlay.flatpak
+          manifest-path: packaging/flatpak/io.github.eldrago4.tuntungsahur.yml
+          cache-key: flatpak-${{ github.sha }}
+          upload-artifact: false
+      - name: Check the app imports inside the sandbox
+        run: |
+          flatpak install --user -y --noninteractive FlightOverlay.flatpak
+          flatpak run --command=python3 io.github.eldrago4.tuntungsahur -c \
+            "import sys; sys.path.insert(0, '/app/share/flight-overlay'); import cairo, gi; gi.require_version('Gtk', '3.0'); import flight_overlay.ui; print('ok')"
+      - uses: actions/upload-artifact@v5
+        with:
+          name: pkg-flatpak
+          path: FlightOverlay.flatpak
+
+  windows:
+    needs: test
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            mingw-w64-ucrt-x86_64-gtk3
+            mingw-w64-ucrt-x86_64-python
+            mingw-w64-ucrt-x86_64-python-gobject
+            mingw-w64-ucrt-x86_64-python-cairo
+            mingw-w64-ucrt-x86_64-pyinstaller
+            mingw-w64-ucrt-x86_64-adwaita-icon-theme
+            zip unzip curl
+      - name: Bundle the Inter font
+        run: |
+          curl -fsSL -o inter.zip "$INTER_URL"
+          mkdir -p inter flight_overlay/data/fonts
+          unzip -q inter.zip -d inter
+          find inter -name 'Inter-Regular.ttf' -o -name 'Inter-Medium.ttf' -o -name 'Inter-SemiBold.ttf' -o -name 'Inter-Bold.ttf' | grep -v -i web | xargs -I{} cp {} flight_overlay/data/fonts/
+          find inter -name 'LICENSE*' | head -1 | xargs -I{} cp {} flight_overlay/data/fonts/OFL.txt
+          ls flight_overlay/data/fonts
+      - run: python -m PyInstaller --noconfirm --distpath build/pyi --workpath build/pyi-work packaging/pyinstaller/flight-overlay.spec
+      - run: ./build/pyi/flight-overlay/flight-overlay.exe --selftest selftest-win.png && test -s selftest-win.png
+      - run: |
+          mkdir -p dist
+          cd build/pyi && zip -qr ../../dist/FlightOverlay-Windows-x64-portable.zip flight-overlay
+      - name: Installer
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          $ver = (Select-String -Path flight_overlay\__init__.py -Pattern '__version__ = "(.+)"').Matches[0].Groups[1].Value
+          & $iscc "/DVersion=$ver" packaging\windows\installer.iss
+      - uses: actions/upload-artifact@v5
+        with:
+          name: pkg-windows
+          path: |
+            dist/*.exe
+            dist/*.zip
+      - uses: actions/upload-artifact@v5
+        with:
+          name: selftest-windows
+          path: selftest-win.png
+
+  macos:
+    needs: test
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v5
+      - run: brew install gtk+3 pygobject3 py3cairo adwaita-icon-theme
+      - name: Find the Python that has PyGObject
+        run: |
+          for p in "$(brew --prefix)"/opt/python@3.*/bin/python3.* "$(brew --prefix)/bin/python3"; do
+            case "$p" in *-config) continue;; esac
+            if "$p" -c "import gi, cairo" 2>/dev/null; then echo "PY=$p" >> "$GITHUB_ENV"; echo "using $p"; break; fi
+          done
+      - name: Bundle the Inter font
+        run: |
+          curl -fsSL -o inter.zip "$INTER_URL"
+          mkdir -p inter flight_overlay/data/fonts
+          unzip -q inter.zip -d inter
+          find inter \( -name 'Inter-Regular.ttf' -o -name 'Inter-Medium.ttf' -o -name 'Inter-SemiBold.ttf' -o -name 'Inter-Bold.ttf' \) -not -path '*web*' -exec cp {} flight_overlay/data/fonts/ \;
+          find inter -name 'LICENSE*' | head -1 | xargs -I{} cp {} flight_overlay/data/fonts/OFL.txt
+          ls flight_overlay/data/fonts
+      - run: |
+          "$PY" -m venv --system-site-packages venv
+          venv/bin/pip install pyinstaller
+          PYTHON=venv/bin/python sh packaging/macos/build.sh
+      - run: '"build/pyi/Flight Overlay.app/Contents/MacOS/flight-overlay" --selftest selftest-mac.png'
+      - uses: actions/upload-artifact@v5
+        with:
+          name: pkg-macos
+          path: dist/*.dmg
+      - uses: actions/upload-artifact@v5
+        with:
+          name: selftest-macos
+          path: selftest-mac.png
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [deb, rpm, aur, appimage, flatpak, windows, macos]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with:
+          pattern: pkg-*
+          path: out
+          merge-multiple: true
+      - run: |
+          cp packaging/aur/PKGBUILD out/PKGBUILD
+          cd out && sha256sum * > SHA256SUMS.txt && ls -la
+      - uses: softprops/action-gh-release@v2
+        with:
+          name: Flight Overlay ${{ github.ref_name }}
+          files: out/*
+          body: |
+            Pick the file for your system:
+
+            - **Windows 10/11:** `FlightOverlay-Setup-x64.exe` (or the portable `.zip`)
+            - **macOS (Apple silicon):** `FlightOverlay-macOS-arm64.dmg`. First start: right-click › Open
+            - **Any Linux:** `FlightOverlay-x86_64.AppImage`
+            - **Debian / Ubuntu:** `.deb` · **Fedora:** `.rpm` · **Arch:** `.pkg.tar.zst` or AUR `flight-overlay`
+            - **Flatpak:** `FlightOverlay.flatpak`
+
+            Then turn on Settings › General › Infinite Flight Connect in Infinite Flight.

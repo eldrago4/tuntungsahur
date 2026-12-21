@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "flight-overlay"
+dynamic = ["version"]
+description = "Live Infinite Flight data in a small always-on-top bar"
+readme = "README.md"
+license = {text = "GPL-3.0-or-later"}
+authors = [{name = "eldrago4", email = "tred38434@gmail.com"}]
+requires-python = ">=3.8"
+dependencies = ["PyGObject", "pycairo"]
+
+[project.urls]
+Homepage = "https://github.com/eldrago4/tuntungsahur"
+Issues = "https://github.com/eldrago4/tuntungsahur/issues"
+
+[project.gui-scripts]
+flight-overlay = "flight_overlay.app:main"
+
+[tool.setuptools]
+packages = ["flight_overlay"]
+
+[tool.setuptools.dynamic]
+version = {attr = "flight_overlay.__version__"}
+
+[tool.setuptools.package-data]
+flight_overlay = ["data/*.json", "data/*.svg", "data/icons/*", "data/fonts/*"]
