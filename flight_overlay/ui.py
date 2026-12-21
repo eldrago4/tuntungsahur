@@ -818,6 +818,21 @@ class Overlay(Gtk.Window):
         }[name]
         return self.layout(cr, name, *spec)
 
+    def tri(self, cr, cx, baseline, way, color):
+        """Small solid triangle sitting on a text baseline: 'up', 'down' or 'right'."""
+        if self.warn_mode:
+            color = WARN_REMAP.get(color, color)
+        cy = baseline - 3.6
+        pts = {"up": ((cx - 3.6, cy + 3.1), (cx + 3.6, cy + 3.1), (cx, cy - 3.3)),
+               "down": ((cx - 3.6, cy - 3.1), (cx + 3.6, cy - 3.1), (cx, cy + 3.3)),
+               "right": ((cx - 2.6, cy - 3.4), (cx - 2.6, cy + 3.4), (cx + 3.2, cy))}[way]
+        cr.move_to(*pts[0])
+        for p in pts[1:]:
+            cr.line_to(*p)
+        cr.close_path()
+        cr.set_source_rgba(*color)
+        cr.fill()
+
     def pill(self, cr, x, y, label, state):
         """state: True on, False off, 'warn' amber."""
         lay = self.L(cr, "pill")
@@ -1121,9 +1136,16 @@ class Overlay(Gtk.Window):
                     parts.append("No flight plan filed")
         nf = i.get("next_fix")
         line = "  ·  ".join(parts)
+        lay = self.L(cr, "smallb")
         if nf and phase not in ("ARRIVED", "PARKED") and nf != i.get("dest") and rem is not None:
-            line = "▸ %s   %s" % (nf, line)
-        self.text(cr, self.L(cr, "smallb"), line, (x0 + x1) / 2, 55, DIM, align="c", maxw=B_W)
+            # next fix, led by a drawn triangle (font coverage of ▸ differs between systems)
+            line = "%s   %s" % (nf, line)
+            w = self._entry(lay, line, DIM, B_W - 9)[1]
+            sx = (x0 + x1) / 2 - (w + 9) / 2
+            self.tri(cr, sx + 2.5, 55, "right", DIM)
+            self.text(cr, lay, line, sx + 9, 55, DIM, maxw=B_W - 9)
+        else:
+            self.text(cr, lay, line, (x0 + x1) / 2, 55, DIM, align="c", maxw=B_W)
 
     def draw_metrics(self, cr, connected):
         i = self.info
@@ -1132,10 +1154,13 @@ class Overlay(Gtk.Window):
         sm = self.L(cr, "small")
         cols = [C_X + k * C_COL for k in range(4)]
 
-        def col(k, label, value, sub=None, sub_col=DIM, vcol=WHITE):
+        def col(k, label, value, sub=None, sub_col=DIM, vcol=WHITE, arrow=None):
             x = cols[k]
             self.text(cr, tiny, label, x, 17, FAINT)
             self.text(cr, val, value, x, 37.5, vcol if connected else FAINT)
+            if arrow:
+                self.tri(cr, x + 3.5, 53, arrow, sub_col)
+                x += 10
             if sub:
                 self.text(cr, sm, sub, x, 53, sub_col, maxw=C_COL - 4)
 
@@ -1152,8 +1177,8 @@ class Overlay(Gtk.Window):
                 col(0, "ALT", a, "level", FAINT)
             else:
                 up = vs > 0
-                col(0, "ALT", a, ("▲ " if up else "▼ ") + fmt_int(round(abs(vs) / 10) * 10),
-                    GREEN if up else AMBER)
+                col(0, "ALT", a, fmt_int(round(abs(vs) / 10) * 10), GREEN if up else AMBER,
+                    arrow="up" if up else "down")
 
         # SPEED
         gs = i.get("gs") if connected else None
