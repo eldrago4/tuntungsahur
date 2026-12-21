@@ -1,6 +1,6 @@
 # Maintainer: eldrago4 <tred38434 at gmail dot com>
 pkgname=flight-overlay
-pkgver=1.0.0
+pkgver=1.1.0
 pkgrel=1
 pkgdesc="Live Infinite Flight data in a small always-on-top bar"
 arch=('any')
@@ -9,7 +9,7 @@ license=('GPL-3.0-or-later')
 depends=('python' 'python-gobject' 'python-cairo' 'gtk3')
 optdepends=('libayatana-appindicator: tray icon on panels without XEmbed tray support')
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
-sha256sums=('c004b8e9ee2d2dda9d1fea470b85850fc04616cb9a9ff70b8cb2562adbad34aa')
+sha256sums=('6f2a4bc4289d232caef3f673e6091efd788a2858d1bb50588db3940777fefc15')
 
 package() {
   cd "tuntungsahur-$pkgver"

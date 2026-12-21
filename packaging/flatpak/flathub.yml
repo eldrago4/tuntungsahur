@@ -18,5 +18,5 @@ modules:
     sources:
       - type: git
         url: https://github.com/eldrago4/tuntungsahur.git
-        tag: v1.0.0
-        commit: d32e2bcd7992d5fb3c9b0196d30bf7417f1d8fa2
+        tag: v1.1.0
+        commit: 7ec52ba1794336317100a8e7ba42208ab1f991f4
